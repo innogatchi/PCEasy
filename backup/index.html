@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCEasy</title>
+    <style>
+        /* Your existing styles */
+    </style>
+</head>
+<body>
+    <div class="section section-1">
+        <div class="scroll-indicator">
+            <p>Scroll Down</p>
+            <i>&#8595;</i>
+        </div>
+    </div>
+
+    <div class="section section-2">
+        <div class="navbar">
+            <div class="top-right-buttons">
+                <button class="search-button" id="searchButton"></button>
+                <button class="cart-button" id="cartButton">Cart (<span id="cartCount">0</span>)</button>
+                <button class="profile-button" id="profileButton"></button>
+            </div>
+            <div id="modalOverlay"></div>
+            <!-- Your existing modals -->
+            <ul>
+                <li class="active" data-category="lppc">Laptops & Computers</li>
+                <li data-category="accessories">Accessories</li>
+                <li data-category="ram_gpu">RAM & Graphic Cards</li>
+                <li data-category="gaming_chair">Gaming Chair</li>
+                <li data-category="processor">Processors</li>
+                <li data-category="cooling_system">Cooling System</li>
+            </ul>
+        </div>
+        <div>
+            <h1 id="category-title">Laptops & Computers</h1>
+            <div id="product-grid" class="product-grid">
+                <!-- Products will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <div id="checkoutModal" class="checkout-modal" aria-hidden="true" role="dialog" aria-labelledby="checkoutModalTitle">
+        <div class="checkout-modal-content">
+            <span class="close" id="closeCheckoutModal" aria-label="Close">&times;</span>
+            <!-- Your checkout modal content -->
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Your existing event listeners
+
+            // Function to add items to the cart
+            function addToCart(product) {
+                cart.push(product);
+                updateCartCount();
+            }
+
+            // Function to update the cart count
+            function updateCartCount() {
+                const cartCount = document.getElementById('cartCount');
+                cartCount.textContent = cart.length;
+            }
+
+            // Fetch products and add event listeners to "Add to Cart" buttons
+            function fetchProducts(category) {
+                fetch(`index.php?category=${category}`)
+                    .then((response) => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then((data) => {
+                        const productGrid = document.getElementById('product-grid');
+                        productGrid.innerHTML = '';
+
+                        if (data.length === 0) {
+                            productGrid.innerHTML = '<p>No products available.</p>';
+                        } else {
+                            data.forEach((product) => {
+                                const productCard = document.createElement('div');
+                                productCard.classList.add('product-card');
+                                const formattedPrice = new Intl.NumberFormat('en-PH', {
+                                    style: 'currency',
+                                    currency: 'PHP',
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                }).format(parseFloat(product.price));
+                                productCard.innerHTML = `
+                                    <img src="data:image/jpeg;base64,${product.product_image}" alt="${product.product_name}">
+                                    <h3>${product.product_name}</h3>
+                                    <p>Price: ${formattedPrice}</p>
+                                    <button class="add-to-cart-button">Add to Cart</button>
+                                `;
+                                productGrid.appendChild(productCard);
+
+                                // Add event listener to the "Add to Cart" button
+                                productCard.querySelector('.add-to-cart-button').addEventListener('click', () => {
+                                    addToCart(product);
+                                });
+                            });
+                        }
+                    })
+                    .catch((error) => {
+                        console.error('Error fetching products:', error);
+                        const productGrid = document.getElementById('product-grid');
+                        productGrid.innerHTML = '<p>Error fetching products. Please try again later.</p>';
+                    });
+            }
+
+            // Initial fetch for the default category
+            fetchProducts('lppc');
+        });
+    </script>
+</body>
+</html>

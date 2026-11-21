@@ -1,0 +1,422 @@
+<?php
+// config.php - Database configuration
+$host = 'localhost';
+$dbname = 'u415861906_infosec2233';
+$username = 'u415861906_infosec2233';
+$password = ';O+>w:V|VdsLylm4';
+
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    error_log("Database connection failed: " . $e->getMessage());
+    die("An error occurred while connecting to the database.");
+}
+
+session_start(); // Start session for login management
+
+// Routing based on 'action' query parameter
+if (isset($_GET['action'])) {
+    $action = $_GET['action'];
+    switch ($action) {
+        case 'signup':
+            signup($pdo);
+            break;
+        case 'login':
+            login($pdo);
+            break;
+        case 'logout':
+            logout();
+            break;
+        case 'addBook':
+            addBook($pdo);
+            break;
+        case 'editBook':
+            editBook($pdo);
+            break;
+        case 'deleteBook':
+            deleteBook($pdo);
+            break;
+        case 'viewCatalog':
+            viewCatalog($pdo);
+            break;
+        case 'addToCart':
+            addToCart();
+            break;
+        case 'checkout':
+            checkout($pdo);
+            break;
+        default:
+            echo "<p>Invalid action.</p>";
+    }
+    exit;
+}
+
+// Functions
+function signup($pdo) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $username = htmlspecialchars($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        if (empty($username) || empty($password)) {
+            echo "<p>Username and password are required.</p>";
+            return;
+        }
+
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        if ($stmt->fetchColumn() > 0) {
+            echo "<p>Username already exists.</p>";
+            return;
+        }
+
+        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+        $stmt = $pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
+        if ($stmt->execute([$username, $hashedPassword])) {
+            echo "<p>User registered successfully.</p>";
+        } else {
+            echo "<p>Failed to register user.</p>";
+        }
+    }
+}
+
+function login($pdo) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $username = htmlspecialchars($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($user && password_verify($password, $user['password'])) {
+            $_SESSION['user'] = [
+                'id' => $user['id'],
+                'username' => $username,
+                'is_admin' => $user['is_admin'] // Store admin status in session
+            ];
+            echo "<p>Login successful. Welcome, $username!</p>";
+        } else {
+            echo "<p>Invalid credentials.</p>";
+        }
+    }
+}
+
+function logout() {
+    session_destroy();
+    echo "<p>You have been logged out.</p>";
+}
+
+function addBook($pdo) {
+    if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] != 1) {
+        echo "<p>Access denied. Admin only.</p>";
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $title = htmlspecialchars($_POST['title'] ?? '');
+        $author = htmlspecialchars($_POST['author'] ?? '');
+        $price = floatval($_POST['price'] ?? 0);
+
+        if (empty($title) || empty($author) || $price <= 0) {
+            echo "<p>Invalid book details.</p>";
+            return;
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO books (title, author, price) VALUES (?, ?, ?)");
+        if ($stmt->execute([$title, $author, $price])) {
+            echo "<p>Book added successfully.</p>";
+        } else {
+            echo "<p>Failed to add book.</p>";
+        }
+    }
+}
+
+
+function editBook($pdo) {
+    if (!isset($_SESSION['user'])) {
+        echo "<p>Please log in as admin to edit books.</p>";
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $id = intval($_POST['id'] ?? 0);
+        $title = htmlspecialchars($_POST['title'] ?? '');
+        $author = htmlspecialchars($_POST['author'] ?? '');
+        $price = floatval($_POST['price'] ?? 0);
+
+        if (empty($title) || empty($author) || $price <= 0 || $id <= 0) {
+            echo "<p>Invalid book details.</p>";
+            return;
+        }
+
+        $stmt = $pdo->prepare("UPDATE books SET title = ?, author = ?, price = ? WHERE id = ?");
+        if ($stmt->execute([$title, $author, $price, $id])) {
+            echo "<p>Book updated successfully.</p>";
+        } else {
+            echo "<p>Failed to update book.</p>";
+        }
+    }
+}
+
+function deleteBook($pdo) {
+    if (!isset($_SESSION['user'])) {
+        echo "<p>Please log in as admin to delete books.</p>";
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $id = intval($_POST['id'] ?? 0);
+
+        if ($id <= 0) {
+            echo "<p>Invalid book ID.</p>";
+            return;
+        }
+
+        $stmt = $pdo->prepare("DELETE FROM books WHERE id = ?");
+        if ($stmt->execute([$id])) {
+            echo "<p>Book deleted successfully.</p>";
+        } else {
+            echo "<p>Failed to delete book.</p>";
+        }
+    }
+}
+
+function viewCatalog($pdo) {
+    $limit = 5; // Books per page
+    $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+    $offset = ($page - 1) * $limit;
+
+    // Fetch books from database
+    $stmt = $pdo->prepare("SELECT * FROM books LIMIT :limit OFFSET :offset");
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $books = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    echo "<h2>Book Catalog</h2>";
+    echo "<table border='1' style='width: 100%; text-align: left;'>";
+    echo "<tr><th>Title</th><th>Author</th><th>Price</th><th>Action</th></tr>";
+    
+    // Loop through each book and display its details
+    foreach ($books as $book) {
+        echo "<tr>
+                <td>{$book['title']}</td>
+                <td>{$book['author']}</td>
+                <td>₱{$book['price']}</td>
+                <td>
+                    <form action='?action=addToCart' method='POST'>
+                        <input type='hidden' name='bookId' value='{$book['id']}'>
+                        <button type='submit'>Add to Cart</button>
+                    </form>";
+
+        // Show edit and delete options only for admins
+        if (isset($_SESSION['user']) && $_SESSION['user']['is_admin'] == 1) {
+            echo "
+                <form action='?action=editBook' method='POST' style='display:inline;'>
+                    <input type='hidden' name='id' value='{$book['id']}'>
+                    <button type='submit'>Edit</button>
+                </form>
+                <form action='?action=deleteBook' method='POST' style='display:inline;'>
+                    <input type='hidden' name='id' value='{$book['id']}'>
+                    <button type='submit'>Delete</button>
+                </form>
+            ";
+        }
+
+        echo "</td></tr>";
+    }
+    echo "</table>";
+
+    // Pagination links
+    echo "<p>";
+    if ($page > 1) {
+        echo "<a href='?action=viewCatalog&page=" . ($page - 1) . "'>Previous</a> | ";
+    }
+    echo "<a href='?action=viewCatalog&page=" . ($page + 1) . "'>Next</a>";
+    echo "</p>";
+}
+
+
+
+
+function addToCart() {
+    if (!isset($_SESSION['user'])) {
+        echo "<p>Please log in to add items to the cart.</p>";
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bookId'])) {
+        $bookId = intval($_POST['bookId']);
+        $userId = $_SESSION['user']['id'];
+
+        if (!isset($_SESSION['cart'])) {
+            $_SESSION['cart'] = [];
+        }
+
+        if (!array_key_exists($bookId, $_SESSION['cart'])) {
+            $_SESSION['cart'][$bookId] = 1;
+            echo "<p>Book added to cart successfully.</p>";
+        } else {
+            echo "<p>Book is already in the cart.</p>";
+        }
+    }
+}
+
+function checkout($pdo) {
+    if (!isset($_SESSION['user'])) {
+        echo "<p>Please log in to proceed with checkout.</p>";
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $userId = $_SESSION['user']['id'];
+        $bookIds = array_keys($_SESSION['cart'] ?? []);
+
+        if (empty($bookIds)) {
+            echo "<p>No books selected for checkout.</p>";
+            return;
+        }
+
+        foreach ($bookIds as $bookId) {
+            $stmt = $pdo->prepare("INSERT INTO orders (user_id, book_id) VALUES (?, ?)");
+            $stmt->execute([$userId, $bookId]);
+        }
+
+        $_SESSION['cart'] = []; // Clear the cart after checkout
+        echo "<p>Checkout successful. Your order has been placed!</p>";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Bookstore System</title>
+    <style>
+       
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+        }
+        header {
+            background-color: #6200ea;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        nav {
+            display: flex;
+            justify-content: center;
+            background-color: #3700b3;
+            padding: 10px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: bold;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        main {
+            padding: 40px;
+            text-align: center;
+        }
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+            width: 80%;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #6200ea;
+            color: white;
+        }
+        form {
+            margin: 20px 0;
+        }
+        form input {
+            margin: 5px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>O Bookstore System</h1>
+</header>
+<nav>
+    <a href="#catalog">Home</a>
+    <a href="#signup">Sign Up</a>
+    <a href="#login">Log In</a>
+    <a href="?action=viewCatalog">View Catalog</a>
+    <a href="#addBook">Add Book</a>
+    <a href="#checkout">Checkout</a>
+</nav>
+<main>
+<section id="catalog">
+    <table>
+        <thead>
+        </thead>
+        <tbody>
+            <?php viewCatalog($pdo); ?>
+        </tbody>
+    </table>
+</section>
+
+
+    <section id="signup">
+        <h2>Sign Up</h2>
+        <form action="?action=signup" method="POST">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Sign Up</button>
+        </form>
+    </section>
+
+    <section id="login">
+        <h2>Log In</h2>
+        <form action="?action=login" method="POST">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Log In</button>
+        </form>
+    </section>
+
+    <section id="addBook">
+        <h2>Add Book</h2>
+        <form action="?action=addBook" method="POST">
+            <input type="text" name="title" placeholder="Book Title" required>
+            <input type="text" name="author" placeholder="Author" required>
+            <input type="number" name="price" placeholder="Price" step="0.01" required>
+            <button type="submit">Add Book</button>
+        </form>
+    </section>
+
+    <section id="checkout">
+        <h2>Checkout</h2>
+        <form action="?action=checkout" method="POST">
+            <input type="number" name="userId" placeholder="User ID" required>
+            <button type="submit">Checkout</button>
+        </form>
+    </section>
+</main>
+<footer>
+    <p>&copy; 2024 O Bookstore System. All rights reserved.</p>
+</footer>
+</body>
+</html>
+

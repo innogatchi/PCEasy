@@ -1,0 +1,1387 @@
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>PCEasy</title>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			body {
+				font-family: Arial, sans-serif;
+			}
+		
+			.navbar {
+				display: flex;
+				justify-content: center;
+				background: #000;
+				padding: 15px 0;
+				color: #fff;
+				font-size: 1rem;
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+			}
+
+			.navbar ul {
+				list-style: none;
+				display: flex;
+				gap: 40px;
+			}
+
+			#product-grid {
+				opacity: 0;
+				transition: opacity 0.5s ease-in-out;
+			}
+
+			#product-grid.show {
+				opacity: 1;
+			}
+			
+			.navbar li {
+				position: relative;
+				padding: 10px 20px;
+				color: #fff;
+				font-weight: bold;
+				cursor: pointer;
+				transition: color 0.3s ease, transform 0.3s ease;
+			}
+
+			.navbar li:hover {
+				transform: scale(1.1);
+			}
+
+			.navbar li.active {
+				color: #ffa500;
+			}
+
+			.navbar li.active::after,
+			.navbar li:hover::after {
+				content: '';
+				position: absolute;
+				bottom: -5px;
+				left: 0;
+				right: 0;
+				height: 2px;
+				background: #ffa500;
+			}
+
+			.section {
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				height: 100vh;
+				text-align: center;
+				color: #fff;
+				position: relative;
+			}
+
+			.section-1 {
+				background-image: url('/images/homepage.png');
+				background-repeat: no-repeat;
+				background-size: cover;
+			}
+
+			.section-2 {
+				background: #121212;
+				padding: 80px 0 20px; /* Padding adjusted to avoid overlap with navbar */
+			}
+
+			.section h1 {
+				font-size: 3rem;
+			}
+			
+			.scroll-indicator {
+				position: absolute;
+				bottom: 20px;
+				left: 50%;
+				transform: translateX(-50%);
+				font-size: 1.2rem;
+				color: #fff;
+				cursor: pointer;
+			}
+
+			.scroll-indicator i {
+				display: block;
+				font-size: 2rem;
+				animation: bounce 1s infinite;
+			}
+
+			@keyframes bounce {
+				0%, 100% {
+					transform: translateY(0);
+				}
+				50% {
+					transform: translateY(-10px);
+				}
+			}
+
+			.top-right-buttons {
+				position: absolute;
+				top: 20px;
+				right: 20px;
+				display: flex;
+				gap: 10px;
+			}
+			
+			.top-right-buttons search	 {
+				padding: 22px 22px;
+				border: none;
+				background-image: url('/images/search.png');
+				background-repeat: no-repeat;
+				background-size: auto;
+				background-color: inherit;
+				cursor: pointer;
+			}
+			
+			.top-right-buttons cart	 {
+				padding: 22px 22px;
+				border: none;
+				background-image: url('/images/cart.png');
+				background-repeat: no-repeat;
+				background-size: 80% 80%;
+				background-color: inherit;
+				cursor: pointer;
+			}
+			
+			.top-right-buttons profile	 {
+				padding: 17px 17px;
+				border: none;
+				background-image: url('/images/profile.png');
+				background-repeat: no-repeat;
+				background-size: fill;
+				background-color: inherit;
+				cursor: pointer;
+			}
+			
+			.product-grid {
+				display: flex; /* Use flexbox for horizontal layout */
+				overflow-x: auto; /* Enable horizontal scrolling if necessary */
+				gap: 20px; /* Adjust the gap between the items */
+				padding: 50px;
+				flex-wrap: nowrap; /* Prevent items from wrapping to the next line */
+			}
+
+			.product-card {
+				background: rgba(23, 23, 23, 0.8);
+				padding: 15px;
+				width: 250px;
+				border-radius: 10px;
+				color: #fff;
+				text-align: left;
+				font-size: 13px;
+				box-shadow: 0 0 10px black;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				height: 300px;
+			}
+			
+			.product-card img {
+				width: 70%;
+				border-radius: 10px;
+				margin: 0 auto;
+				
+			}
+			
+			.accessories-card img {
+			width: 90%; /* Adjust the width as needed */
+			}
+
+			.product-card h3, 
+			.product-card p {
+				margin: 5px 0;
+			}
+
+			.product-card button {
+				margin-top: auto;
+				padding: 10px 20px;
+				font-size: 1rem;
+				color: #fff;
+				background: #ff6600;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+			}
+
+			.product-card button:hover {
+				color: white;
+				box-shadow: 0 0 10px orange;
+			}
+			
+			* {
+				transition: all 0.3s ease-in-out;
+			}
+			
+					
+			/* Modal Styles with Fade In/Out */
+			.modal {
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				background-color: rgba(0, 0, 0, 0.8);
+				opacity: 0;
+				visibility: hidden; /* Initially hidden */
+				transition: opacity 0.5s ease, visibility 0.5s ease; /* Smooth fade effect */
+				z-index: 1000;
+			}
+
+			.modal.show {
+				opacity: 1; /* Fully visible */
+				visibility: visible; /* Set to visible */
+			}
+
+			/* Optional: Add transition for the modal content (e.g., slide in) */
+			.modal-content {
+				background-color: #333;
+				margin: 10% auto;
+				padding: 20px;
+				border-radius: 10px;
+				box-shadow: 0 0 10px black;
+				width: 40%;
+				transform: translateY(-30px); /* Start slightly above */
+				opacity: 0; /* Hidden initially */
+				transition: opacity 0.5s ease, transform 0.5s ease; /* Smooth content transition */
+			}
+
+			.modal.show .modal-content {
+				opacity: 1; /* Fully visible */
+				transform: translateY(0); /* Slide to its original position */
+			}
+
+
+			/* Input Fields */
+			.modal-content input {
+				width: 90%;
+				padding: 10px;
+				margin: 5px 0 15px 0;
+				border-radius: 5px;
+				border: 1px solid #fff;
+				font-size: 1rem;
+				background-color: #2a2a2a;
+				color: #fff;
+			}
+
+			.modal-content input::placeholder {
+				color: #ddd;
+			}
+
+			/* Labels */
+			.modal-content label {
+				font-size: 1rem;
+				color: #fff;
+				text-align: left;
+				display: block;
+				margin-bottom: 5px;
+				font-weight: bold;
+			}
+
+			.modal-content input[type="text"] {
+				width: 80%;
+				padding: 10px;
+				margin: 20px 0;
+				border-radius: 5px;
+				border: none;
+				font-size: 1rem;
+			}
+
+			.close {
+				color: #fff;
+				float: right;
+				font-size: 28px;
+				font-weight: bold;
+				cursor: pointer;
+			}
+
+			.close:hover,
+			.close:focus {
+				color: #ffa500;
+			}
+
+			.search-button {
+				background-color: inherit;
+				background-image: url('/images/search.png');
+				background-repeat: no-repeat;
+				background-size: auto;
+				border: none;
+				cursor: pointer;
+				width: 50px;
+				height: 50px;
+			}
+
+			.search-button:hover {
+				transform: scale(1.1); /* Smooth hover effect */
+			}
+
+			.cart-button {
+				background-color: inherit;
+				background-image: url('/images/cart.png');
+				background-repeat: no-repeat;
+				background-size: auto;
+				border: none;
+				cursor: pointer;
+				width: 50px;
+				height: 50px;
+			}
+
+			.cart-button:hover {
+				transform: scale(1.1); /* Smooth hover effect */
+			}
+			
+			.profile-button {
+				background-color: inherit;
+				background-image: url('/images/profile.png');
+				background-repeat: no-repeat;
+				background-size: auto;
+				border: none;
+				cursor: pointer;
+				width: 50px;
+				height: 50px;
+			}
+
+			.profile-button:hover {
+				transform: scale(1.1); /* Smooth hover effect */
+			}
+			
+			.modal-content button {
+				padding: 10px 20px;
+				font-size: 1rem;
+				color: white;
+				background-color: #ff6600;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+				transition: background-color 0.3s ease-in-out;
+			}
+
+			.modal-content button:hover {
+				background-color: #ffa500;
+			}
+			
+			/* Login Modal Styles */
+			#loginModal .modal-content {
+				background-color: #121212;
+				margin: 15% auto;
+				padding: 20px;
+				border: none;
+				width: 30%; /* Adjust the width as needed */
+				color: white;
+				text-align: center;
+				border-radius: 10px;
+				box-shadow: 0 0 10px black;
+			}
+
+			#loginModal .modal-content h2 {
+				margin-bottom: 10px;
+				font-size: 1.5rem;
+				font-weight: bold;
+			}
+
+			#loginModal .modal-content p {
+				font-size: 0.9rem;
+				color: #aaa;
+				margin-bottom: 20px;
+			}
+
+			#loginModal .modal-content input {
+				width: 90%;
+				padding: 10px;
+				margin: 10px 0;
+				border-radius: 5px;
+				border: 1px solid #fff;
+				font-size: 1rem;
+				background-color: #2a2a2a;
+				color: #fff;
+			}
+
+			#loginModal .modal-content input::placeholder {
+				color: #ddd;
+			}
+
+			#loginModal .modal-content button {
+				margin-top: 20px;
+				padding: 10px 20px;
+				font-size: 1rem;
+				color: white;
+				background-color: #ff4d4d;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+			}
+
+			#loginModal .modal-content button:hover {
+				background-color: #ff3333;
+			}
+
+			#loginModal .modal-content a {
+				text-decoration: none;
+				color: #ffa500;
+			}
+
+			#loginModal .modal-content a:hover {
+				text-decoration: underline;
+			}
+			
+			/* Create Account Modal Styles */
+			#createAccountModal .modal-content {
+				background-color: #121212;
+				margin: 10% auto;
+				padding: 30px;
+				border: none;
+				width: 50%; /* Adjust width as needed */
+				color: white;
+				text-align: left;
+				border-radius: 10px;
+				box-shadow: 0 0 10px black;
+				font-family: Arial, sans-serif;
+			}
+
+			#createAccountModal .modal-content h2 {
+				margin-bottom: 20px;
+				font-size: 1.8rem;
+				font-weight: bold;
+				color: #ff4d4d; /* Red color for the header */
+				text-align: left;
+			}
+
+			#createAccountModal .modal-content form {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 15px; /* Add spacing between fields */
+			}
+
+			#createAccountModal .modal-content label {
+				font-size: 0.9rem;
+				margin-bottom: 5px;
+				display: block;
+				color: #ccc;
+			}
+
+			#createAccountModal .modal-content input {
+				width: 100%;
+				padding: 10px;
+				border-radius: 5px;
+				border: 1px solid #fff;
+				font-size: 1rem;
+				background-color: #2a2a2a;
+				color: #fff;
+				box-sizing: border-box;
+			}
+
+			#createAccountModal .modal-content input::placeholder {
+				color: #ddd;
+			}
+
+			#createAccountModal .modal-content .full-width {
+				grid-column: span 2; /* Makes this field take up both columns */
+			}
+
+			#createAccountModal .modal-content .buttons {
+				grid-column: span 2; /* Align buttons to span across both columns */
+				display: flex;
+				justify-content: space-between;
+				margin-top: 20px;
+			}
+
+			#createAccountModal .modal-content button {
+				padding: 10px 20px;
+				border-radius: 5px;
+				border: none;
+				font-size: 1rem;
+				cursor: pointer;
+				transition: background-color 0.3s ease;
+			}
+
+			#createAccountModal .modal-content .cancel-btn {
+				background-color: #555;
+				color: white;
+			}
+
+			#createAccountModal .modal-content .cancel-btn:hover {
+				background-color: #777;
+			}
+
+			#createAccountModal .modal-content .submit-btn {
+				background-color: #ff4d4d;
+				color: white;
+			}
+
+			#createAccountModal .modal-content .submit-btn:hover {
+				background-color: #e64545;
+			}
+			
+			.profile-modal-content .profile-info {
+				margin-top: 20px;
+			}
+
+			.profile-image {
+				width: 100px;
+				height: 100px;
+				border-radius: 50%;
+				margin: 10px auto;
+				display: block;
+				border: 2px solid red;
+			}
+
+			.checkout-modal {
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				background-color: rgba(0, 0, 0, 0.8);
+				opacity: 0;
+				visibility: hidden;
+				transition: opacity 0.5s ease, visibility 0.5s ease;
+				z-index: 1000;
+			}
+
+			.checkout-modal.show {
+				opacity: 1;
+				visibility: visible;
+			}
+
+			.checkout-modal-content {
+				background-color: #121212; /* Dark background like shopping cart */
+				margin: 15% auto;
+				padding: 20px;
+				border: none;
+				width: 40%; /* Adjust width as needed */
+				color: white; /* White text like shopping cart */
+				text-align: center;
+				border-radius: 10px;
+				box-shadow: 0 0 10px black;
+			}
+
+			.checkout-modal-content h2 {
+				margin-bottom: 10px;
+				font-size: 1.5rem;
+				font-weight: bold;
+			}
+
+			.checkout-modal-content p {
+				font-size: 0.9rem;
+				color: #aaa; /* Light gray text like shopping cart */
+				margin-bottom: 20px;
+			}
+
+			.checkout-modal-content input {
+				width: 90%;
+				padding: 10px;
+				margin: 10px 0;
+				border-radius: 5px;
+				border: 1px solid #fff; /* White border like shopping cart */
+				font-size: 1rem;
+				background-color: #2a2a2a; /* Dark background for input field */
+				color: #fff; /* White text for input field */
+			}
+
+			.checkout-modal-content input::placeholder {
+				color: #ddd; /* Light gray placeholder text like shopping cart */
+			}
+
+			.checkout-modal-content button {
+				margin-top: 20px;
+				padding: 10px 20px;
+				font-size: 1rem;
+				color: white;
+				background-color: #ff4d4d; /* Red button color like shopping cart */
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+			}
+
+			.checkout-modal-content button:hover {
+				background-color: #ff3333; /* Darker red on hover like shopping cart */
+			}
+
+			.checkout-modal-content a {
+				text-decoration: none;
+				color: #ffa500; /* Orange link color like shopping cart */
+			}
+
+			.checkout-modal-content a:hover {
+				text-decoration: underline;
+			}
+
+			.close {
+				color: #fff; /* White close button color like shopping cart */
+				float: right;
+				font-size: 28px;
+				font-weight: bold;
+				cursor: pointer;
+			}
+
+			.close:hover,
+				.close:focus {
+				color: #ffa500; /* Orange on hover for close button like shopping cart*/
+			}
+				
+			#profileModal {
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				background-color: rgba(0, 0, 0, 0.8);
+				opacity: 0;
+				visibility: hidden;
+				transition: opacity 0.5s ease, visibility 0.5s ease;
+				z-index: 1000;
+			}
+
+			#profileModal.show {
+				opacity: 1;
+				visibility: visible;
+			}
+			
+			/* Modal container */
+			#editProfileModal {
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				background-color: rgba(0, 0, 0, 0.5); /* Dimmed background */
+				display: none; /* Initially hidden */
+				justify-content: center;
+				align-items: center;
+				z-index: 1000;
+			}
+
+			/* Modal content box */
+			#editProfileModal .modal-content {
+				background-color: #fff;
+				width: 400px;
+				padding: 20px;
+				border-radius: 5px;
+				box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+				position: relative;
+			}
+
+			/* Close button inside the modal */
+			#editProfileModal .close-button {
+				position: absolute;
+				top: 10px;
+				right: 10px;
+				font-size: 18px;
+				font-weight: bold;
+				color: #333;
+				cursor: pointer;
+			}
+
+			/* Form inside the modal */
+			#editProfileModal form {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+
+			/* Form labels */
+			#editProfileModal form label {
+				font-size: 14px;
+				color: #333;
+			}
+
+			/* Input fields in the form */
+			#editProfileModal form input,
+			#editProfileModal form textarea {
+				width: 100%;
+				padding: 8px;
+				border: 1px solid #ccc;
+				border-radius: 3px;
+				font-size: 14px;
+			}
+
+			/* Submit button */
+			#editProfileModal form button {
+				padding: 10px;
+				font-size: 14px;
+				color: #fff;
+				background-color: #007bff;
+				border: none;
+				border-radius: 3px;
+				cursor: pointer;
+			}
+
+			/* Submit button hover effect */
+			#editProfileModal form button:hover {
+				background-color: #0056b3;
+			}
+				
+		</style>
+	</head>
+	<body>
+
+		<div class="section section-1">
+			<div class="scroll-indicator">
+				<p>Scroll Down</p>
+				<i>&#8595;</i>
+			</div>
+		</div>
+
+		<div class="section section-2">
+			<div class="navbar">
+				<div class="top-right-buttons">
+			<button class="search-button" id="searchButton"></button>
+			<button class="cart-button" id="cartButton"></button>
+			<button class="profile-button" id="profileButton"></button>
+		</div>
+		
+		<div id="modalOverlay"></div>
+
+		<!-- Profile Modal -->
+		<div id="profileModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="profileModalTitle">
+			<div class="modal-content profile-modal-content">
+				<span class="close" id="closeProfileModal" aria-label="Close">&times;</span>
+				<h2 id="profileModalTitle" style="text-align: center;">Welcome Back!</h2>
+				<div class="profile-info">
+					<img id="profilePicture" src="" alt="User Profile Picture" class="profile-image">
+					<h3 id="userFullName">Faker D. Goat</h3>
+					<button onclick="showEditProfileModal()">Edit Profile</button>
+					<div style="padding: 10px"> </div>
+					<button onclick="performLogout()">Logout</button>
+				</div>
+			</div>
+		</div>
+		<div id="editProfileModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="editProfileModalTitle">
+			<div class="modal-content">
+				<button class="close-button" id="closeEditProfileBtn" onclick="closeEditProfileModal()">&times;</button>
+				<h2 id="editProfileModalTitle">Edit Profile</h2>
+				<form id="editProfileForm">
+					<label for="first_name">First Name:</label>
+					<input type="text" id="first_nameEdit" name="first_name" required>
+					<label for="last_name">Last Name:</label>
+					<input type="text" id="last_nameEdit" name="last_name" required>
+					<label for="email">Email:</label>
+					<input type="email" id="emailEdit" name="email" required>
+					<label for="address">Address:</label>
+					<textarea id="addressEdit" name="address" required></textarea>
+					<button id='editSubmit' type="submit">Save Changes</button>
+				</form>
+				<button id="deleteProfileButton" class="delete-button">Delete Profile</button>
+			</div>
+		</div>
+		
+		<!-- Login Modal -->
+		<div id="loginModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="loginModalTitle">
+			<div class="modal-content">
+				<span class="close" id="closeLoginModal" aria-label="Close">&times;</span>
+				<h2 id="loginModalTitle">Login</h2>
+				<p>LOGIN FIRST TO PROCEED</p>
+				<input type="email" id="emailField" placeholder="Email Address" aria-label="Email Address" />
+				<input type="password" id="passwordField" placeholder="Password" aria-label="Password" />
+				<button onclick="performLogin()">Login</button>
+				<p>New customer? <a style="color: #fff; font-weight: bold;">Create your account</a></p>
+			</div>
+		</div>
+		
+		<!-- Create Account Modal -->
+		<div id="createAccountModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="createAccountModalTitle">
+			<div class="modal-content">
+				<span class="close" id="closeCreateAccountModal" aria-label="Close">&times;</span>
+				<h2 id="createAccountModalTitle" style="color: #ff4d4d;">CREATE YOUR ACCOUNT</h2>
+
+				<form id="createAccountForm">
+					<div>
+						<label for="firstName">First Name</label>
+						<input id="firstName" type="text" placeholder="Enter your first name" aria-label="First Name" required />
+					</div>
+					<div>
+						<label for="lastName">Last Name</label>
+						<input id="lastName" type="text" placeholder="Enter your last name" aria-label="Last Name" required />
+					</div>
+					<div>
+						<label for="email">Email</label>
+						<input id="email" type="email" placeholder="Enter your email" aria-label="Email" required />
+					</div>
+					<div>
+						<label for="address">Address</label>
+						<input id="address" type="text" placeholder="Enter your address" aria-label="Address" required />
+					</div>
+					<div>
+						<label for="password">Password</label>
+						<input id="password" type="password" placeholder="Enter your password" aria-label="Password" required />
+					</div>
+					<div>
+						<label for="confirmPassword">Confirm Password</label>
+						<input id="confirmPassword" type="password" placeholder="Confirm new password" aria-label="Confirm Password" required />
+					</div>
+					<div style="display: flex; justify-content: space-between; align-items: center;">
+						<button type="button" id="cancelCreateAccount" style="background: none; border: none; color: #fff; font-size: 1rem; cursor: pointer;">Cancel</button>
+						<button type="submit" style="padding: 10px 20px; font-size: 1rem; color: white; background-color: #ff4d4d; border: none; border-radius: 5px; cursor: pointer;">CREATE ACCOUNT</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
+
+		<!-- Modal -->
+		<div id="searchModal" class="modal">
+			<div class="modal-content">
+				<span class="close" id="closeModal">&times;</span>
+				<h2>Search for Items</h2>
+				<input type="text" id="searchField" placeholder="Type here to search...">
+				<button id="searchButton" onclick="performSearch()">Search</button>
+				<div id="searchResults" style="max-height: 400px; overflow-y: auto; margin-top: 20px;"></div>
+			</div>
+		</div>
+				<ul>
+					<li class="active" data-category="lppc">Laptops & Computers</li>
+					<li data-category="accessories">Accessories</li>
+					<li data-category="ram_gpu">RAM & Graphic Cards</li>
+					<li data-category="gaming_chair">Gaming Chair</li>
+					<li data-category="processor">Processors</li>
+					<li data-category="cooling_system">Cooling System</li>
+				</ul>
+			</div>
+			<div>
+				<h1 id="category-title">Laptops & Computers</h1>
+				<div id="product-grid" class="product-grid">
+					
+					<!-- Products will be loaded here -->
+				</div>
+			</div>
+		</div>
+					
+		
+		
+		<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const checkoutButton = document.getElementById('cartButton');
+
+    // Function to handle checkout
+    checkoutButton.addEventListener('click', () => {
+        const cartItems = [];
+        document.querySelectorAll('.cart-table tbody tr').forEach(row => {
+            const productId = row.getAttribute('data-product-id');
+            const quantity = parseInt(row.querySelector('.quantity-input').value);
+
+            if (productId && quantity > 0) {
+                cartItems.push({ product_id: parseInt(productId), quantity });
+            }
+        });
+
+        if (cartItems.length === 0) {
+            alert("Your cart is empty!");
+            return;
+        }
+
+        // Send checkout data to the server
+        fetch('checkout.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `checkout=true&cart_items=${encodeURIComponent(JSON.stringify(cartItems))}`,
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert("Checkout successful!");
+                    location.reload();
+                } else {
+                    alert("Checkout failed: " + data.message);
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+            });
+    });
+});
+
+			document.addEventListener('DOMContentLoaded', () => {
+				// Common modal close logic
+				window.addEventListener('click', (event) => {
+					if (event.target.classList.contains('modal')) {
+						event.target.classList.remove('show');
+					}
+				});
+
+				// **LOGIN MODAL**
+				const loginModal = document.getElementById("loginModal");
+				const profileButton = document.getElementById("profileButton");
+				const closeLoginModal = document.getElementById("closeLoginModal");
+
+				profileButton?.addEventListener('click', () => {
+					loginModal?.classList.add("show");
+				});
+
+				closeLoginModal?.addEventListener('click', () => {
+					loginModal?.classList.remove("show");
+				});
+
+				// **CREATE ACCOUNT MODAL**
+				const createAccountModal = document.getElementById("createAccountModal");
+				const createAccountLink = document.querySelector("#loginModal a");
+				const closeCreateAccountModal = document.getElementById("closeCreateAccountModal");
+				const cancelCreateAccount = document.getElementById("cancelCreateAccount");
+
+				createAccountLink?.addEventListener('click', () => {
+					loginModal?.classList.remove("show"); // Close login modal
+					createAccountModal?.classList.add("show"); // Open create account modal
+				});
+
+				closeCreateAccountModal?.addEventListener('click', () => {
+					createAccountModal?.classList.remove("show");
+				});
+
+				cancelCreateAccount?.addEventListener('click', () => {
+					createAccountModal?.classList.remove("show");
+				});
+
+				// **SEARCH MODAL**
+				const searchModal = document.getElementById("searchModal");
+				const searchButton = document.getElementById("searchButton");
+				const closeModal = document.getElementById("closeModal");
+
+				searchButton?.addEventListener('click', () => {
+					searchModal?.classList.add("show");
+				});
+
+				closeModal?.addEventListener('click', () => {
+					searchModal?.classList.remove("show");
+				});
+
+				// **PRODUCT NAVIGATION**
+				const navbarItems = document.querySelectorAll('.navbar li');
+				const productGrid = document.getElementById('product-grid');
+				const categoryTitle = document.getElementById('category-title');
+				const formatter = new Intl.NumberFormat('en-PH', {
+					style: 'currency',
+					currency: 'PHP',
+					minimumFractionDigits: 2,
+					maximumFractionDigits: 2,
+				});
+
+				navbarItems.forEach((item) => {
+					item.addEventListener('click', () => {
+						// Remove 'active' class from all items
+						navbarItems.forEach((navItem) => navItem.classList.remove('active'));
+
+						// Add 'active' class to the clicked item
+						item.classList.add('active');
+
+						// Update the category title
+						categoryTitle.textContent = item.textContent;
+
+						// Add fade-out effect for the product grid
+						productGrid.classList.remove('show');
+
+						// Fetch and display products for the selected category after a short delay
+						const category = item.getAttribute('data-category');
+						setTimeout(() => {
+							fetchProducts(category);
+						}, 500); // Matches the transition duration
+					});
+				});
+
+				// Function to fetch products from the server
+function fetchProducts(category) {
+    fetch(`index.php?category=${category}`)
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then((data) => {
+            // Clear current products
+            productGrid.innerHTML = '';
+
+            // Add fade-in effect
+            productGrid.classList.add('show');
+
+            if (data.length === 0) {
+                productGrid.innerHTML = '<p>No products available.</p>';
+            } else {
+                // Populate product grid with new products
+                data.forEach((product) => {
+                    const productCard = document.createElement('div');
+                    productCard.classList.add('product-card');
+                    const formattedPrice = formatter.format(parseFloat(product.price));
+                    productCard.innerHTML = `
+                        <img src="data:image/jpeg;base64,${product.product_image}" alt="${product.product_name}">
+                        <h3>${product.product_name}</h3>
+                        <p>Price: ${formattedPrice}</p>
+                        <button class="add-to-cart" data-id="${product.product_id}">Add to Cart</button>
+                    `;
+                    productGrid.appendChild(productCard);
+                });
+
+                // Attach event listeners to all "Add to Cart" buttons
+                document.querySelectorAll('.add-to-cart').forEach((button) => {
+                    button.addEventListener('click', (event) => {
+                        const productId = event.target.getAttribute('data-id');
+                        addToCart(productId, 1); // Default quantity is 1
+                    });
+                });
+            }
+        })
+        .catch((error) => {
+            console.error('Error fetching products:', error);
+            productGrid.innerHTML = '<p>Error fetching products. Please try again later.</p>';
+            productGrid.classList.add('show'); // Ensure fade-in occurs even on error
+        });
+}
+
+// Function to add a product to the cart
+function addToCart(productId, quantity) {
+    fetch('index.php?action=cart_id', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            product_id: productId,
+            quantity: quantity,
+        }),
+    })
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error('Failed to add product to cart');
+            }
+            return response.json();
+        })
+        .then((data) => {
+            if (data.success) {
+                alert('Product added to cart successfully!');
+                updateCartUI(); // Optionally refresh cart UI
+            } else {
+                alert(`Error: ${data.message}`);
+            }
+        })
+        .catch((error) => {
+            console.error('Error adding product to cart:', error);
+            alert('Failed to add product to cart. Please try again.');
+        });
+}
+
+// Optionally define this function to refresh cart UI after adding a product
+function updateCartUI() {
+    fetch('index.php?action=get_cart_items')
+        .then((response) => response.json())
+        .then((data) => {
+            if (data.success) {
+                // Update the cart display dynamically
+                const cartTotal = document.querySelector('.cart-total-amount');
+                const total = data.cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                cartTotal.textContent = `₱${total.toFixed(2)}`;
+            } else {
+                console.error('Failed to fetch cart items:', data.message);
+            }
+        })
+        .catch((error) => console.error('Error updating cart UI:', error));
+}
+
+// Initial fetch for the default category
+fetchProducts('lppc');
+});
+			
+			function performSearch() {
+				const searchField = document.getElementById('searchField');
+				const searchQuery = searchField.value.trim();
+				const searchResultsContainer = document.getElementById('searchResults');
+				
+
+				// Clear previous results
+				searchResultsContainer.innerHTML = '';
+
+				if (!searchQuery) {
+					searchResultsContainer.innerHTML = '<p>Please enter a search term.</p>';
+					return;
+				}
+
+				const encodedSearchQuery = encodeURIComponent(searchQuery); 
+
+				fetch(`index.php?search=${encodedSearchQuery}`)
+					.then(response => {
+						if (!response.ok) {
+							throw new Error('Network response was not ok');
+						}
+						return response.json();
+					})
+					.then(data => {
+						if (data.length === 0) {
+							searchResultsContainer.innerHTML = '<p>No items found.</p>';
+						} else {
+							// Populate the results
+							data.forEach(item => {
+								const resultItem = document.createElement('div');
+								resultItem.classList.add('search-result-item');
+								const formattedPrice = new Intl.NumberFormat('en-PH', {
+									style: 'currency',
+									currency: 'PHP',
+									minimumFractionDigits: 2,
+								}).format(item.price);
+
+								resultItem.innerHTML = `
+									<img src="data:image/jpeg;base64,${item.product_image}" alt="${item.product_name}">
+									<h3>${item.product_name}</h3>
+									<p>Price: ${formattedPrice}</p>
+									<button>Add to Cart</button>
+									<div style="padding: 10px;"></div>
+								`;
+								searchResultsContainer.appendChild(resultItem);
+							});
+						}
+					})
+					.catch(error => {
+						console.error('Error performing search:', error);
+						searchResultsContainer.innerHTML = `<p>Error: ${error.message}</p>`; 
+					});
+			}
+			
+			function performLogin() {
+				const email = document.getElementById('emailField').value.trim();
+				const password = document.getElementById('passwordField').value.trim();
+
+				if (!email || !password) {
+					alert('Please fill in both fields.');
+					return;
+				}
+
+				fetch('index.php', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify({ 
+						action: 'login', 
+						email: email, 
+						password: password
+					})
+				})
+				.then(response => {
+					console.log('Response status:', response.status);
+					if (!response.ok) {
+						throw new Error(`HTTP error! status: ${response.status}`);
+					}
+					return response.json();
+				})
+				.then(data => {
+					console.log('Response data:', data)
+					if (data.success) {
+						alert('Login successful!');
+						// window.location.href = 'index.php';
+						
+						// Close the login modal
+						document.getElementById('loginModal').style.display = 'none';
+						
+						profileButton?.addEventListener('click', () => {
+							profileModal.setAttribute('aria-hidden', 'false');
+							profileModal?.classList.add("show");
+							// document.getElementById('modalOverlay').style.display = 'block';
+						});
+					
+						// Populate the profile modal
+						document.getElementById('profilePicture').src = data.profile_picture;
+						document.getElementById('userFullName').textContent = data.full_name;
+						
+						const closeProfileModal = document.getElementById("closeProfileModal");
+						closeProfileModal?.addEventListener('click', () => {
+							profileModal?.classList.remove("show");
+						});
+						
+						// Show the profile modal
+						document.getElementById('profileModal').style.display = 'block';
+						
+					} else {
+						alert(data.message || 'Login failed. Please try again.');
+					}
+				})
+				.catch(error => {
+					console.error('Error during login:', error);
+					alert(error);
+				});
+			}
+
+			document.getElementById('createAccountForm').addEventListener('submit', (event) => {
+				event.preventDefault();
+
+				const firstName = document.getElementById('firstName').value.trim();
+				const lastName = document.getElementById('lastName').value.trim();
+				const email = document.getElementById('email').value.trim();
+				const address = document.getElementById('address').value.trim();
+				const password = document.getElementById('password').value.trim();
+				const confirmPassword = document.getElementById('confirmPassword').value.trim();
+
+				if (password !== confirmPassword) {
+					alert('Passwords do not match.');
+					return;
+				}
+
+				fetch('index.php', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify({ 
+						action: 'register',
+						firstName: firstName,
+						lastName: lastName,
+						email: email,
+						password: password,
+						address: address
+					})
+				})
+				.then(response => {
+					if (!response.ok) {
+						throw new Error('Network response was not ok');
+					}
+					return response.json();
+				})
+				.then(data => {
+					if (data.success) {
+						alert('Registration successful! You can now log in.');
+						// Clear the form
+						document.getElementById('createAccountForm').reset();
+						// Close the modal
+						document.getElementById('createAccountModal').classList.remove('show');
+					} else {
+						alert(data.message || 'Registration failed. Please try again.');
+					}
+				})
+				.catch(error => {
+					console.error('Error during registration:', error);
+					alert('An error occurred during registration.');
+				});
+			});
+			
+			const editProfileModal = document.getElementById('editProfileModal');
+			
+			// Show the modal
+			function showEditProfileModal() {
+				fetch('index.php', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify({ 
+						action: 'get_user_info',
+					})
+				})
+				.then(response => response.json())
+				.then(data => {
+					if (data.success) {
+						// Populate the form fields with user data
+						document.getElementById('first_nameEdit').value = data.first_name || '';
+						document.getElementById('last_nameEdit').value = data.last_name || '';
+						document.getElementById('emailEdit').value = data.email || '';
+						document.getElementById('addressEdit').value = data.address || '';
+
+						// Show the modal
+						document.getElementById('editProfileModal').style.display = 'flex';
+					} else {
+						alert(data.message || 'Failed to load user info.');
+					}
+				})
+				.catch(error => console.error('Error fetching user info:', error));
+				
+				editProfileModal?.classList.add("show");
+				document.getElementById('editProfileModal').style.display = 'block';
+				profileModal?.classList.remove("show");
+			}
+
+			// Close the modal
+			function closeEditProfileModal() {
+    document.getElementById('editProfileModal').style.display = 'none';
+}
+
+
+			
+			// Handle form submission
+			document.getElementById('editProfileForm').addEventListener('submit', (event) => {
+				event.preventDefault(); // Prevent default form submission
+				
+				const firstNameEdit = document.getElementById('first_nameEdit').value.trim();
+				const lastNameEdit = document.getElementById('last_nameEdit').value.trim();
+				const emailEdit = document.getElementById('emailEdit').value.trim();
+				const addressEdit = document.getElementById('addressEdit').value.trim();
+				
+				fetch('index.php', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({
+						action: 'edit_profile',
+						firstName: firstNameEdit,
+						lastName: lastNameEdit,
+						email: emailEdit,
+						address: addressEdit,
+					}),
+				})
+					.then(response => response.json())
+					.then(data => {
+						alert(data.message); // Display server response
+						if (data.success) {
+							alert('Data updated!');
+						}
+					})
+					.catch(error => console.error('Error:', error));
+			});
+			
+			document.getElementById('deleteProfileButton').addEventListener('click', () => {
+				if (confirm('Are you sure you want to delete your profile? This action cannot be undone.')) {
+					fetch('index.php', {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json'
+						},
+						body: JSON.stringify({
+							action: 'delete_profile'
+						})
+					})
+					.then(response => response.json())
+					.then(data => {
+						alert(data.message);
+						if (data.success) {
+							window.location.href = 'index.php';
+						}
+					})
+					.catch(error => console.error('Error:', error));
+				}
+			});
+
+			function performLogout() {
+				fetch('index.php', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json'
+					},
+					body: JSON.stringify({ 
+						action: 'logout',
+					})
+				})
+					.then((response) => {
+						if (!response.ok) {
+							throw new Error('Network response was not ok');
+						}
+						return response.json();
+					})
+					.then((data) => {
+						if (data.success) {
+							// Reset UI to logged-out state
+							window.location.href = 'index.php';
+
+							alert('You have been logged out successfully.');
+						} else {
+							alert(data.message);
+						}
+					})
+					.catch((error) => {
+						console.error('Error logging out:', error);
+					});
+			}
+		</script>
+	</body>
+</html>
